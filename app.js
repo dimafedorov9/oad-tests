@@ -105,7 +105,7 @@ async function viewLogin() {
   <div class="login-wrap">
     <div class="hero">
       <p class="kick">// ${h(m.year)} · гимназия «Краснообская»</p>
-      <h1>Тесты по <span class="hl">анализу данных</span></h1>
+      <h1>Платформа курса<span class="hl">Основы анализа данных</span></h1>
       <p class="sub">Проходите тесты после лекций и смотрите свой прогресс: баллы, оценки и посещаемость за все годы.</p>
       <div class="steps"><span><b>01</b> войдите по ФИО и классу</span><span><b>02</b> пройдите тест</span><span><b>03</b> смотрите результаты</span></div>
     </div>
