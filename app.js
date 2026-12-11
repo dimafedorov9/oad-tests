@@ -665,17 +665,26 @@ function downloadCsv(D) {
 
 function manualResult(pre = {}) {
   const D = S.adminData;
+  const PT = (D.program || []).map(p => Object.assign({ label: p.label }, D.tests.find(t => t.id === p.test) || { id: p.test, title: 'Тест ' + p.test }));
   openModal(`<p class="kick">// оценка без теста на сайте</p><h2>Результат вручную</h2>
   <p class="muted">Для бумажного теста, пересдачи или переноса старых оценок.</p><form id="mf">
   <label class="f"><span>Ученик</span><select class="in" name="sid">${D.students.map(s => `<option value="${h(s.id)}" ${pre.sid === s.id ? 'selected' : ''}>${h(s.cls + ' · ' + s.fio)}</option>`).join('')}</select></label>
-  <label class="f"><span>Тест (номер или название)</span><input class="in" name="test" list="tl" required value="${h(pre.test || '')}"><datalist id="tl">${yearTests(D).map(t => `<option value="${h(t.id)}">${h(t.title)}</option>`).join('')}</datalist></label>
+  <label class="f"><span>Тест из программы ${h(S.year)}</span><select class="in" name="test" required>
+    ${PT.map(t => `<option value="${h(t.id)}" data-max="${t.maxPoints || 20}" ${pre.test === t.id ? 'selected' : ''}>Лекция ${h(t.label)} · ${h(t.title)}</option>`).join('')}
+    <option value="__other">Другой (ввести номер вручную)…</option></select>
+    <input class="in" name="other" placeholder="например, КР или 05.5" style="margin-top:8px" hidden></label>
   <div class="row"><label class="f grow"><span>Баллы</span><input class="in" name="score" required inputmode="decimal"></label><label class="f grow"><span>Из</span><input class="in" name="max" value="20" inputmode="decimal"></label>
   <label class="f grow"><span>Оценка (пусто — по шкале)</span><input class="in" name="grade" inputmode="numeric"></label></div>
   <label class="f"><span>Дата</span><input class="in" type="date" name="date" value="${new Date().toISOString().slice(0, 10)}"></label>
   <button class="btn">Сохранить</button></form>`);
+  const mf = $('#mf');
+  const syncMax = () => { const o = mf.test.selectedOptions[0]; mf.other.hidden = mf.test.value !== '__other'; if (o && o.dataset.max) mf.max.value = o.dataset.max; };
+  mf.test.onchange = syncMax; syncMax();
   $('#mf').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
-    try { await api('adminResultSet', { year: S.year, sid: f.sid.value, test: f.test.value.trim(), score: f.score.value.replace(',', '.'), max: f.max.value.replace(',', '.'), grade: f.grade.value, date: f.date.value });
+    const test = f.test.value === '__other' ? f.other.value.trim() : f.test.value;
+    if (!test) return toast('Укажите тест', true);
+    try { await api('adminResultSet', { year: S.year, sid: f.sid.value, test, score: f.score.value.replace(',', '.'), max: f.max.value.replace(',', '.'), grade: f.grade.value, date: f.date.value });
       toast('Сохранено'); closeModal(); await reloadAdmin(); route(); } catch (er) { toast(er.message, true); }
   };
 }
