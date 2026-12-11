@@ -455,6 +455,7 @@ async function adminRoute(tab, arg) {
     app.innerHTML = `<div class="loading">Загружаем данные…</div>`;
     S.adminData = await api('adminOverview', { year: S.year || undefined });
     S.year = S.adminData.year;
+    await ensureProgram();
   }
   tab = tab || 'overview';
   const D = S.adminData;
@@ -469,7 +470,15 @@ async function adminRoute(tab, arg) {
   if (!fn) return go('#/admin');
   await fn($('#tab'), arg);
 }
-async function reloadAdmin() { S.adminData = await api('adminOverview', { year: S.year }); }
+async function reloadAdmin() { S.adminData = await api('adminOverview', { year: S.year }); await ensureProgram(); }
+/** Совместимость: если сервер старой версии не прислал программу года — берём её отдельным запросом */
+async function ensureProgram() {
+  const D = S.adminData;
+  if (!D || D.program) return;
+  try { const P = await api('adminProgram', { year: D.year }); D.program = P.items.map(i => ({ test: i.test, label: i.label, state: i.eff || i.state, title: i.title, maxPoints: i.maxPoints }));
+    D.program.forEach(p => { const t = D.tests.find(x => x.id === p.test); if (t) { t.title = p.title; t.maxPoints = t.maxPoints || p.maxPoints; } }); }
+  catch (e) { D.program = []; }
+}
 
 function adminLogin() {
   app.innerHTML = `<div class="shadow" style="max-width:440px;margin:50px auto"><form class="card" id="af">
