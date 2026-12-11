@@ -564,7 +564,7 @@ async function adminProgram(el) {
     const inP = new Set(items.map(i => i.test));
     const lib = P.library.filter(t => !inP.has(t.test)).concat(P.items.filter(i => !inP.has(i.test)).map(i => ({ test: i.test, title: i.title, lecture: i.label })));
     el.innerHTML = `<div class="toolbar">
-      <span class="muted" style="font-size:13px;max-width:560px">Это порядок тестов в ${h(S.year)}. Ученики видят только <b>открытые</b>. Тесты берутся из банка: старые можно использовать снова, новые — вставлять между ними.</span><span class="grow"></span>
+      <span class="muted" style="font-size:13px;max-width:560px">Это порядок тестов в ${h(S.year)}. Ученики видят только <b>открытые</b>. Тесты берутся из банка: старые можно использовать снова, новые — вставлять между ними. Дата «открыть с» — это день занятия: оно само появится в посещаемости с номером и темой лекции.</span><span class="grow"></span>
       <select class="in" id="pg-add"><option value="">+ Добавить тест из банка…</option>${lib.map(t => `<option value="${h(t.test)}">${h(t.test + ' · ' + t.title)}</option>`).join('')}</select>
       <select class="in" id="pg-copy"><option value="">Скопировать программу года…</option>${P.years.filter(y => y !== S.year).map(y => `<option>${h(y)}</option>`).join('')}</select>
       <button class="btn sm ${dirty ? 'pink' : 'white'}" id="pg-save" ${dirty ? '' : 'disabled'}>Сохранить порядок и даты</button></div>
@@ -739,11 +739,12 @@ async function adminAttendance(el) {
     });
     $$('#att-grid a[data-l]').forEach(a => a.onclick = e => { e.preventDefault(); lessonModal(D.lessons.find(l => l.date === a.dataset.l)); });
   };
-  el.innerHTML = `<div class="toolbar"><button class="btn sm pink" id="today">Отметить сегодня</button><button class="btn sm" id="add-l">+ Занятие</button><button class="btn sm white" id="all-today">Отметить всех на последнем занятии</button>
+  el.innerHTML = `<div class="toolbar"><button class="btn sm pink" id="today">Отметить сегодня</button><button class="btn sm" id="add-l">+ Занятие</button><button class="btn sm white" id="add-st">+ Ученик или класс</button><button class="btn sm white" id="all-today">Отметить всех на последнем занятии</button>
     <span class="muted mono" id="att-st" style="font-size:12px"></span></div>
     <div class="shadow"><div class="card" style="overflow-x:auto" id="att-grid"></div></div>`;
   $('#add-l').onclick = () => lessonModal(null);
   $('#today').onclick = () => todayMode();
+  $('#add-st').onclick = () => studentModal(null);
   $('#all-today').onclick = () => {
     const l = D.lessons[D.lessons.length - 1]; if (!l) return toast('Сначала добавьте занятие', true);
     D.students.forEach(s => { const k = s.id + '|' + l.date; if (!map[k]) { map[k] = '1'; pendingSave[k] = { sid: s.id, date: l.date, status: '1' }; } });
@@ -813,6 +814,13 @@ function adminStudents(el) {
     <span class="grow"></span><button class="btn sm" id="add-s">+ Ученик</button><button class="btn sm white" id="bulk">Добавить списком</button></div>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>ФИО</th><th>Класс</th><th>Раньше</th><th style="text-align:right">Тестов</th><th style="text-align:right">Средний</th><th style="text-align:right">Посещ.</th><th>Пароль</th><th></th></tr></thead><tbody id="st-body"></tbody></table></div>`;
   $('#sq').oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+  const key = s => s.fio.toLowerCase().replace(/ё/g, 'е').split(/\s+/).slice(0, 2).sort().join(' ');
+  const surname = s => s.fio.toLowerCase().replace(/ё/g, 'е').split(/\s+/)[0];
+  const groups = {}; D.students.forEach(s => (groups[key(s)] = groups[key(s)] || []).push(s));
+  D.students.forEach(s => { if (s.status === 'pending') D.students.filter(o => o !== s && surname(o) === surname(s) && o.cls === s.cls).forEach(o => { const k = 'p|' + surname(s) + '|' + s.cls; groups[k] = groups[k] || [o]; if (!groups[k].includes(s)) groups[k].push(s); }); });
+  const dups = Object.values(groups).filter(g => g.length > 1);
+  if (dups.length) el.insertAdjacentHTML('afterbegin', `<div class="shadow pink" style="margin-bottom:18px"><div class="card"><b>Похоже на дубли:</b> ${dups.map(g => g.map(s => `<button class="link" data-e="${h(s.id)}">${h(s.fio)} (${h(s.cls)})</button>`).join(' = ')).join(' · ')}<div class="muted" style="font-size:13px;margin-top:4px">Откройте лишнюю запись → «Объединить с…»: результаты и посещаемость перейдут к выбранному ученику.</div></div></div>`);
+  $$('.card [data-e]', el).forEach(b => b.onclick = () => studentModal(D.students.find(s => s.id === b.dataset.e)));
   $('#add-s').onclick = () => studentModal(null);
   $('#bulk').onclick = bulkModal;
   draw();
@@ -823,10 +831,17 @@ function studentModal(s) {
     <div class="row"><label class="f grow"><span>Класс в ${h(S.year)}</span><input class="in" name="cls" required value="${h(s ? s.cls : '')}" placeholder="8А"></label>
     </div>${s ? `<label class="switch" style="margin-bottom:14px"><input type="checkbox" name="reset"> сбросить пароль на стандартный (${h(S.adminData.settings.defaultPassword)})${s.hasPassword ? '' : ' — сейчас и так стандартный'}</label>` : ''}
     <label class="f"><span>Заметка</span><input class="in" name="note" value="${h(s ? s.note : '')}"></label>
+    ${s ? `<label class="f"><span>Объединить с… (если ученик записан дважды)</span><select class="in" name="merge"><option value="">— не объединять —</option>${S.adminData.students.filter(o => o.id !== s.id).map(o => `<option value="${h(o.id)}">${h(o.cls + ' · ' + o.fio)}</option>`).join('')}</select></label>` : ''}
     ${s && s.enrollments.length > 1 ? `<p class="muted mono" style="font-size:12px">${s.enrollments.map(e => h(e.year + ' — ' + e.cls)).join(' · ')}</p>` : ''}
     <div class="row"><button class="btn">${s && s.status === 'pending' ? 'Подтвердить и сохранить' : 'Сохранить'}</button>
     ${s ? `<button type="button" class="btn white" id="s-del-y">Убрать из ${h(S.year)}</button><button type="button" class="btn white" id="s-del">Удалить совсем</button>` : ''}</div></form>`);
   $('#sf').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    if (s && f.merge.value) {
+      const o = S.adminData.students.find(x => x.id === f.merge.value);
+      if (!confirm(`Объединить «${s.fio}» с «${o.fio} (${o.cls})»?\n\nОстанется «${o.fio}», к нему перейдут все результаты и посещаемость «${s.fio}». Запись «${s.fio}» будет удалена. Отменить нельзя.`)) return;
+      try { await api('adminMerge', { keep: o.id, drop: s.id }); toast('Ученики объединены'); closeModal(); await reloadAdmin(); route(); } catch (er) { toast(er.message, true); }
+      return;
+    }
     try { await api('adminStudentSave', { year: S.year, student: { id: s ? s.id : undefined, fio: f.fio.value, cls: f.cls.value, resetPassword: !!(f.reset && f.reset.checked), note: f.note.value, status: 'active' } });
       toast('Сохранено'); closeModal(); await reloadAdmin(); route(); } catch (er) { toast(er.message, true); } };
   if (s) {
