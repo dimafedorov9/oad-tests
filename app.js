@@ -584,18 +584,23 @@ async function adminProgram(el) {
     $$('[data-up]').forEach(b => b.onclick = mod(() => { const k = +b.dataset.up; [items[k - 1], items[k]] = [items[k], items[k - 1]]; }));
     $$('[data-dn]').forEach(b => b.onclick = mod(() => { const k = +b.dataset.dn; [items[k + 1], items[k]] = [items[k], items[k + 1]]; }));
     $$('[data-rm]').forEach(b => b.onclick = mod(() => items.splice(+b.dataset.rm, 1)));
-    $$('[data-lb]').forEach(x => x.onchange = mod(() => items[+x.dataset.lb].label = x.value.trim()));
+    const soft = () => { dirty = true; const b = $('#pg-save'); b.disabled = false; b.classList.add('pink'); b.classList.remove('white'); };
+    $$('[data-lb]').forEach(x => x.oninput = () => { items[+x.dataset.lb].label = x.value.trim(); soft(); });
     $$('[data-st]').forEach(x => x.onchange = mod(() => items[+x.dataset.st].state = x.value));
-    $$('[data-op]').forEach(x => x.onchange = mod(() => items[+x.dataset.op].opens = x.value));
-    $$('[data-cl]').forEach(x => x.onchange = mod(() => items[+x.dataset.cl].closes = x.value));
+    $$('[data-op]').forEach(x => x.oninput = x.onchange = () => { items[+x.dataset.op].opens = x.value; soft(); });
+    $$('[data-cl]').forEach(x => x.oninput = x.onchange = () => { items[+x.dataset.cl].closes = x.value; soft(); });
     $$('[data-miss]').forEach(b => b.onclick = () => { const i = items[+b.dataset.miss];
       openModal(`<p class="kick">// ${h(i.title)}</p><h2>Не сдали: ${i.missing.length}</h2>${i.missing.length ? `<ol>${i.missing.map(m => `<li>${h(m)}</li>`).join('')}</ol>` : '<p>Сдали все 🎉</p>'}`); });
     $('#pg-add').onchange = e => { const id = e.target.value; if (!id) return; const t = lib.find(x => x.test === id);
-      items.push({ test: id, label: String(t.lecture || ''), state: 'hidden', opens: '', closes: '', title: t.title, questions: t.questions }); dirty = true; draw(); };
+      const it = { test: id, label: String(t.lecture === undefined ? '' : t.lecture), state: 'hidden', opens: '', closes: '', title: t.title, questions: t.questions };
+      const n = parseFloat(it.label), at = isNaN(n) ? -1 : items.findIndex(x => parseFloat(x.label) > n);
+      at < 0 ? items.push(it) : items.splice(at, 0, it); dirty = true; draw(); };
     $('#pg-copy').onchange = async e => { const y = e.target.value; if (!y) return;
       if (!confirm(`Заменить программу ${S.year} программой ${y}? Все тесты будут скрыты — открывайте их по ходу года.`)) { e.target.value = ''; return; }
       P = await api('adminProgramCopy', { from: y, to: S.year, replace: true }); items = P.items.map(i => Object.assign({}, i)); dirty = false; toast('Программа скопирована'); draw(); };
     $('#pg-save').onclick = async () => {
+      const bad = items.find(i => [i.opens, i.closes].some(d => d && !(/^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) >= 2020 && +d.slice(0, 4) <= 2100)));
+      if (bad) return toast(`Проверьте даты у теста «${bad.title}» — год должен быть из четырёх цифр`, true);
       try { P = await api('adminProgramSave', { year: S.year, items: items.map(i => ({ test: i.test, label: i.label, state: i.state, opens: i.opens, closes: i.closes })) });
         items = P.items.map(i => Object.assign({}, i)); dirty = false; toast('Программа сохранена'); await reloadAdmin(); draw(); }
       catch (e) { toast(e.message, true); }
