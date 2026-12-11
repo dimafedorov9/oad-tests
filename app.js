@@ -1,6 +1,6 @@
 /* Основы анализа данных — сайт тестов. Без сборки: один файл, работает на GitHub Pages. */
 'use strict';
-const C = { ink: '#14142B', blue: '#1E4DFF', pink: '#FF2E88', cyan: '#00B8D9', green: '#00A57A', amber: '#F5A623', grey: '#585D75', mute: '#8A8FA6', lg: '#C5C9D6', pale: '#EEF1FB' };
+const C = { ink: '#14142B', blue: '#1E4DFF', pink: '#FF2E88', cyan: '#00B8D9', green: '#00A57A', lime: '#8CC63F', yellow: '#F2C200', red: '#E5383B', amber: '#F5A623', grey: '#585D75', mute: '#8A8FA6', lg: '#C5C9D6', pale: '#EEF1FB' };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
@@ -44,7 +44,7 @@ function toast(msg, bad) {
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 function killCharts() { charts.forEach(c => c.destroy()); charts = []; }
 const gradeOf = p => p >= 85 ? 5 : p >= 70 ? 4 : p >= 50 ? 3 : 2;
-const gradeColor = g => ({ 5: C.green, 4: C.blue, 3: C.amber, 2: C.pink }[g] || C.lg);
+const gradeColor = g => ({ 5: C.green, 4: C.lime, 3: C.yellow, 2: C.red }[g] || C.lg);
 const fmtDate = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return h(`${dd}.${m}.${y}`); };
 const shortDate = d => { if (!d) return ''; const [, m, dd] = String(d).slice(0, 10).split('-'); return h(`${dd}.${m}`); };
 const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, k = m % 10; return n + ' ' + (m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c); };
@@ -53,8 +53,8 @@ function mixColor(a, b, t) {
   const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
   const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
-const heatColor = p => p < 50 ? mixColor('#FFE3EF', C.pink, Math.max(0, (50 - p) / 50) * .55 + .1) : mixColor('#E6EBFF', C.blue, (p - 50) / 50);
-const heatText = p => (p >= 72 || p < 20) ? '#fff' : C.ink;
+const heatColor = p => gradeColor(gradeOf(p));
+const heatText = p => (p >= 85 || p < 50) ? '#fff' : C.ink;
 
 function nav() {
   const r = location.hash;
@@ -155,7 +155,7 @@ async function viewCabinet() {
   const cur = me.history.filter(x => x.year === st.year);
   const done = cur.filter(x => /^\d/.test(x.test));
   const avgP = done.length ? done.reduce((s, x) => s + x.percent, 0) / done.length : null;
-  const attCur = me.attendance.filter(a => a.year === st.year && a.status !== '');
+  const attCur = me.attendance.filter(a => a.year === st.year && a.held);
   const present = attCur.filter(a => a.status === '1' || a.status === 'у').length;
   const attP = attCur.length ? present / attCur.length * 100 : null;
   const best = done.reduce((b, x) => x.percent > (b ? b.percent : -1) ? x : b, null);
@@ -255,9 +255,9 @@ function calendar(att, year) {
       const inRange = d >= start && d <= end;
       let cls = 'd', style = '', title = fmtDate(k);
       if (!inRange) cls += ' x';
-      else if (a) {
-        const col_ = a.status === '1' ? C.green : a.status === '0' ? C.pink : a.status === 'у' ? C.cyan : '#B8BCCC';
-        style = `background:${col_}`; title += ' · ' + (a.status === '1' ? 'был' : a.status === '0' ? 'не был' : a.status === 'у' ? 'уважительная' : 'занятие') + (a.title ? ' · ' + a.title : '');
+      else if (a && (a.status || a.held)) {
+        const col_ = a.status === '1' ? C.green : a.status === 'у' ? C.cyan : C.red;
+        style = `background:${col_}`; title += ' · ' + (a.status === '1' ? 'был' : a.status === 'у' ? 'уважительная' : 'не был') + (a.title ? ' · ' + a.title : '');
       }
       col.push(`<div class="${cls}" style="${style}" title="${h(title)}"></div>`);
       d.setUTCDate(d.getUTCDate() + 1);
@@ -269,7 +269,7 @@ function calendar(att, year) {
   }
   if (!att.length) return `<div class="cal-months">${months.map(m => `<div style="width:15px">${m}</div>`).join('')}</div><div class="cal">${weeks.join('')}</div><p class="muted" style="margin:12px 0 0">Отметок посещаемости за этот год пока нет.</p>`;
   return `<div style="overflow-x:auto"><div class="cal-months">${months.map(m => `<div style="width:15px;overflow:visible;white-space:nowrap">${m}</div>`).join('')}</div><div class="cal">${weeks.join('')}</div></div>
-  <div class="legend"><span><i style="background:${C.green}"></i>был</span><span><i style="background:${C.pink}"></i>не был</span><span><i style="background:${C.cyan}"></i>уважительная причина</span><span><i style="background:#ECEEF5"></i>нет занятия</span></div>`;
+  <div class="legend"><span><i style="background:${C.green}"></i>был</span><span><i style="background:${C.red}"></i>не был</span><span><i style="background:${C.cyan}"></i>уважительная причина</span><span><i style="background:#ECEEF5"></i>нет занятия</span></div>`;
 }
 
 function historyTable(hist) {
@@ -426,7 +426,7 @@ async function viewResult(id) {
   <p class="kick">// результат · лекция ${h(String(r.test.lecture).padStart(2, '0'))}</p>
   <h1>${h(r.test.title)}</h1>
   <div class="shadow" style="margin-top:18px"><div class="card result-hero">
-    <div class="big-grade" style="background:${gradeColor(g)}">${review ? '…' : g}</div>
+    <div class="big-grade" style="background:${gradeColor(g)};color:${g === 3 || g === 4 ? C.ink : '#fff'}">${review ? '…' : g}</div>
     <div><div class="kpi"><div class="lab">набрано</div><div class="val">${fmtNum(r.score)} из ${fmtNum(r.max)} · ${pct(r.percent)}</div></div>
       <p style="margin:8px 0 0;font-size:16px">${h(msg)}</p>${r.comment ? `<p class="muted">Комментарий преподавателя: ${h(r.comment)}</p>` : ''}</div>
   </div></div>
@@ -483,15 +483,28 @@ function adminLogin() {
   };
 }
 
-const numTests = D => D.tests.filter(t => D.attempts.some(a => a.test === t.id));
+const numTests = D => yearTests(D);
 function bestMap(D) {
   const m = {};
   D.attempts.filter(a => a.status === 'done' || a.status === 'review').forEach(a => { const k = a.sid + '|' + a.test; if (!m[k] || a.percent > m[k].percent) m[k] = a; });
   return m;
 }
+function heldDates(D) { const h_ = new Set(); D.attendance.forEach(a => { if (a.status) h_.add(a.date); }); return D.lessons.map(l => l.date).filter(d => h_.has(d)); }
+/** Посещаемость: занятие считается проведённым, если на нём есть хоть одна отметка; пустая клетка = не был */
 function attStats(D) {
-  const m = {}; D.attendance.forEach(a => { if (!a.status) return; const s = m[a.sid] = m[a.sid] || { yes: 0, all: 0 }; s.all++; if (a.status === '1' || a.status === 'у') s.yes++; });
+  const held = heldDates(D), m = {};
+  if (!held.length) return m;
+  const yes = {}; D.attendance.forEach(a => { if (a.status === '1' || a.status === 'у') yes[a.sid + '|' + a.date] = 1; });
+  D.students.forEach(s => { m[s.id] = { all: held.length, yes: held.filter(d => yes[s.id + '|' + d]).length }; });
   return m;
+}
+/** Тесты года: по программе (кроме скрытых), затем старые тесты, по которым есть результаты */
+function yearTests(D) {
+  const byId = {}; D.tests.forEach(t => byId[t.id] = t);
+  const out = (D.program || []).filter(p => p.state !== 'hidden' && byId[p.test]).map(p => Object.assign({}, byId[p.test], { label: p.label }));
+  const seen = new Set(out.map(t => t.id));
+  D.tests.filter(t => !seen.has(t.id) && D.attempts.some(a => a.test === t.id)).forEach(t => out.push(t));
+  return out;
 }
 
 function adminOverview(el) {
@@ -524,7 +537,7 @@ function adminOverview(el) {
     options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => tests[i[0].dataIndex].title, label: i => pct(i.raw) + ' · ' + plural(done.filter(a => a.test === tests[i.dataIndex].id).length, 'работа', 'работы', 'работ') } } },
       scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } } }));
   const gc = [2, 3, 4, 5].map(g => done.filter(a => a.grade === g).length);
-  charts.push(new Chart($('#ch-grades'), { type: 'bar', data: { labels: ['2', '3', '4', '5'], datasets: [{ data: gc, backgroundColor: [C.pink, C.amber, C.blue, C.green] }] },
+  charts.push(new Chart($('#ch-grades'), { type: 'bar', data: { labels: ['2', '3', '4', '5'], datasets: [{ data: gc, backgroundColor: [C.red, C.yellow, C.lime, C.green] }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } } }));
 }
 
@@ -542,13 +555,14 @@ function heatmapResults(D, best, att) {
     }).join('');
     const xs = tests.map(t => best[s.id + '|' + t.id]).filter(a => a && /^\d/.test(a.test));
     const av = xs.length ? xs.reduce((q, a) => q + a.percent, 0) / xs.length : null;
-    const at = att[s.id];
+    const prog = tests.filter(t => (D.program || []).some(p => p.test === t.id));
+    const doneN = prog.filter(t => best[s.id + '|' + t.id]).length;
     return head + `<tr><td class="name">${h(s.fio)}${s.status === 'pending' ? ' <span class="chip pink">new</span>' : ''}</td>
-      <td class="cell" style="background:${av === null ? '#F2F3F8' : gradeColor(gradeOf(av))};color:#fff" title="средний по тестам">${av === null ? '' : Math.round(av)}</td>
-      <td class="cell" style="background:#fff;color:${C.grey};border-right:2px solid ${C.ink}" title="посещаемость">${at ? Math.round(at.yes / at.all * 100) + '%' : ''}</td>${cells}</tr>`;
+      <td class="cell" style="background:${av === null ? '#F2F3F8' : gradeColor(gradeOf(av))};color:${av === null ? '#fff' : heatText(av)}" title="средний по тестам">${av === null ? '' : Math.round(av)}</td>
+      <td class="cell" style="background:#fff;color:${C.grey};border-right:2px solid ${C.ink}" title="сдано тестов программы: ${doneN} из ${prog.length}">${prog.length ? Math.round(doneN / prog.length * 100) + '%' : ''}</td>${cells}</tr>`;
   }).join('');
-  return `<table class="heat"><thead><tr><th></th><th class="rot"><div>СРЕДНИЙ</div></th><th class="rot"><div>ПОСЕЩ.</div></th>${tests.map(t => `<th class="rot" title="${h(t.title)}"><div>${h(/^\d/.test(t.id) ? 'Т' + t.id : t.title.length > 12 ? t.title.slice(0, 11) + '…' : t.title)}</div></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-  <div class="legend"><span><i style="background:${heatColor(20)}"></i>&lt;50%</span><span><i style="background:${heatColor(60)}"></i>50–69</span><span><i style="background:${heatColor(78)}"></i>70–84</span><span><i style="background:${heatColor(95)}"></i>85–100</span><span>клик по клетке — разбор попытки</span></div>`;
+  return `<table class="heat"><thead><tr><th></th><th class="rot"><div>СРЕДНИЙ</div></th><th class="rot"><div>СДАНО</div></th>${tests.map(t => `<th class="rot" title="${h(t.title)}"><div>${h(/^\d/.test(t.id) ? 'Т' + t.id : t.title.length > 12 ? t.title.slice(0, 11) + '…' : t.title)}</div></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+  <div class="legend"><span><i style="background:${heatColor(20)}"></i>&lt;50%</span><span><i style="background:${heatColor(60)}"></i>50–69</span><span><i style="background:${heatColor(78)}"></i>70–84</span><span><i style="background:${heatColor(95)}"></i>85–100</span><span>«сдано» — доля тестов программы года, за которые есть оценка · клик по клетке — разбор попытки</span></div>`;
 }
 
 
@@ -627,7 +641,7 @@ async function adminResults(el) {
     $('#res-n').textContent = plural(list.length, 'запись', 'записи', 'записей');
   };
   el.innerHTML = `<div class="toolbar">
-    <select class="in" id="f-test"><option value="">Все тесты</option>${D.tests.map(t => `<option value="${h(t.id)}" ${f.test === t.id ? 'selected' : ''}>${h(t.title)}</option>`).join('')}</select>
+    <select class="in" id="f-test"><option value="">Все тесты</option>${yearTests(D).map(t => `<option value="${h(t.id)}" ${f.test === t.id ? 'selected' : ''}>${h(t.title)}</option>`).join('')}</select>
     <select class="in" id="f-cls"><option value="">Все классы</option>${classes.map(c => `<option ${f.cls === c ? 'selected' : ''}>${h(c)}</option>`).join('')}</select>
     <select class="in" id="f-status"><option value="">Все статусы</option><option value="done" ${f.status === 'done' ? 'selected' : ''}>готово</option><option value="review" ${f.status === 'review' ? 'selected' : ''}>на проверке</option><option value="started" ${f.status === 'started' ? 'selected' : ''}>идёт</option></select>
     <span class="muted" id="res-n"></span><span class="grow"></span>
@@ -654,7 +668,7 @@ function manualResult(pre = {}) {
   openModal(`<p class="kick">// оценка без теста на сайте</p><h2>Результат вручную</h2>
   <p class="muted">Для бумажного теста, пересдачи или переноса старых оценок.</p><form id="mf">
   <label class="f"><span>Ученик</span><select class="in" name="sid">${D.students.map(s => `<option value="${h(s.id)}" ${pre.sid === s.id ? 'selected' : ''}>${h(s.cls + ' · ' + s.fio)}</option>`).join('')}</select></label>
-  <label class="f"><span>Тест (номер или название)</span><input class="in" name="test" list="tl" required value="${h(pre.test || '')}"><datalist id="tl">${D.tests.map(t => `<option value="${h(t.id)}">${h(t.title)}</option>`).join('')}</datalist></label>
+  <label class="f"><span>Тест (номер или название)</span><input class="in" name="test" list="tl" required value="${h(pre.test || '')}"><datalist id="tl">${yearTests(D).map(t => `<option value="${h(t.id)}">${h(t.title)}</option>`).join('')}</datalist></label>
   <div class="row"><label class="f grow"><span>Баллы</span><input class="in" name="score" required inputmode="decimal"></label><label class="f grow"><span>Из</span><input class="in" name="max" value="20" inputmode="decimal"></label>
   <label class="f grow"><span>Оценка (пусто — по шкале)</span><input class="in" name="grade" inputmode="numeric"></label></div>
   <label class="f"><span>Дата</span><input class="in" type="date" name="date" value="${new Date().toISOString().slice(0, 10)}"></label>
@@ -711,7 +725,7 @@ async function adminAttendance(el) {
   const map = {}; D.attendance.forEach(a => map[a.sid + '|' + a.date] = a.status);
   const pendingSave = {};
   let timer = null;
-  const ST = { '': ['', '#F2F3F8', C.ink], '1': ['✓', C.green, '#fff'], '0': ['✗', C.pink, '#fff'], 'у': ['У', C.cyan, '#fff'] };
+  const ST = { '': ['', '#F2F3F8', C.ink], '1': ['✓', C.green, '#fff'], '0': ['✗', C.red, '#fff'], 'у': ['У', C.cyan, '#fff'] };
   const next = { '': '1', '1': '0', '0': 'у', 'у': '' };
   const flush = async () => {
     const marks = Object.values(pendingSave); for (const k in pendingSave) delete pendingSave[k];
@@ -725,12 +739,12 @@ async function adminAttendance(el) {
       let head = ''; if (s.cls !== cur) { cur = s.cls; head = `<tr class="cls"><td colspan="${D.lessons.length + 2}">${h(s.cls)}</td></tr>`; }
       const cells = D.lessons.map(l => { const v = map[s.id + '|' + l.date] || ''; const [t, bg, fg] = ST[v] || ST[''];
         return `<td class="cell click" data-k="${h(s.id + '|' + l.date)}" style="background:${bg};color:${fg}">${t}</td>`; }).join('');
-      const xs = D.lessons.map(l => map[s.id + '|' + l.date]).filter(Boolean);
-      const p = xs.length ? Math.round(xs.filter(v => v !== '0').length / xs.length * 100) : null;
+      const heldL = D.lessons.filter(l => D.students.some(o => map[o.id + '|' + l.date]));
+      const p = heldL.length ? Math.round(heldL.filter(l => map[s.id + '|' + l.date] === '1' || map[s.id + '|' + l.date] === 'у').length / heldL.length * 100) : null;
       return head + `<tr><td class="name">${h(s.fio)}</td>${cells}<td class="cell" style="color:${C.grey}">${p === null ? '' : p + '%'}</td></tr>`;
     }).join('');
     $('#att-grid').innerHTML = D.lessons.length ? `<table class="heat"><thead><tr><th></th>${D.lessons.map(l => `<th class="rot" title="${h(l.title || '')}"><div><a href="#" data-l="${h(l.date)}" style="color:inherit;text-decoration:none">${shortDate(l.date)}${l.lecture ? ' · Л' + h(l.lecture) : ''}</a></div></th>`).join('')}<th class="rot"><div>ИТОГО</div></th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="legend"><span><i style="background:${C.green}"></i>был</span><span><i style="background:${C.pink}"></i>не был</span><span><i style="background:${C.cyan}"></i>уважительная</span><span><b>клик по клетке:</b> пусто → ✓ был → ✗ не был → У → пусто · клик по дате — изменить занятие</span></div>` : '<p class="muted">Добавьте первое занятие.</p>';
+      <div class="legend"><span><i style="background:${C.green}"></i>был</span><span><i style="background:${C.red}"></i>не был</span><span><i style="background:${C.cyan}"></i>уважительная</span><span><b>клик по клетке:</b> пусто → ✓ был → ✗ не был → У → пусто · клик по дате — изменить занятие</span></div>` : '<p class="muted">Добавьте первое занятие.</p>';
     $$('#att-grid td.click').forEach(td => td.onclick = () => {
       const k = td.dataset.k, v = next[map[k] || ''];
       map[k] = v; const [t, bg, fg] = ST[v]; td.textContent = t; td.style.background = bg; td.style.color = fg;
@@ -763,7 +777,7 @@ async function todayMode() {
   }
   const map = {}; S.adminData.attendance.filter(a => a.date === date).forEach(a => map[a.sid] = a.status);
   const st = {}; S.adminData.students.forEach(s => st[s.id] = map[s.id] || '1');
-  const BT = [['1', '✓ был', C.green], ['0', '✗ нет', C.pink], ['у', 'У', C.cyan]];
+  const BT = [['1', '✓ был', C.green], ['0', '✗ нет', C.red], ['у', 'У', C.cyan]];
   const draw = () => {
     const cnt = Object.values(st).filter(v => v !== '0').length;
     let cur = '';
