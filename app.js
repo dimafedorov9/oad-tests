@@ -967,6 +967,7 @@ function adminSettings(el) {
       <button class="btn pink" id="s-year">Начать ${h(nextY)}</button></div></div>
     <div class="shadow"><div class="card"><h3>Пароль админа</h3><form id="pw"><label class="f"><span>Новый пароль (от 8 символов)</span><input class="in" type="password" name="p" minlength="8" required autocomplete="new-password"></label><button class="btn ink">Сменить</button></form></div></div>
     <div class="shadow"><div class="card"><h3>Резервные копии</h3><p class="muted" style="font-size:13px">Каждую ночь копия базы сохраняется на Диск в «ОАД — система тестов / Резервные копии» (хранятся 30 последних). Можно скачать всё вручную.</p><button class="btn white" id="s-exp">Скачать базу (JSON)</button></div></div>
+    <div class="shadow"><div class="card"><h3>Версия сервера</h3><p class="mono">${h(D.version || 'старая (до 1.4)')}</p><p class="muted" style="font-size:13px">Если после замены Code.gs здесь старая версия — обновите развёртывание: Развернуть → Управление развёртываниями → ✏️ → «Новая версия».</p></div></div>
     <div class="shadow"><div class="card"><h3>Журнал действий</h3><p class="muted" style="font-size:13px">Кто, когда и что менял.</p><button class="btn white" id="s-log">Открыть журнал</button></div></div>
   </div>`;
   const set = async o => { try { await api('adminSettings', { set: o }); toast('Сохранено'); await reloadAdmin(); } catch (e) { toast(e.message, true); } };
