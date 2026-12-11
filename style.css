@@ -91,7 +91,7 @@ textarea.in { min-height: 90px; resize: vertical; }
 .chip.solid { color: #fff; background: var(--blue); border-color: var(--blue); }
 .chip.solid.pink { background: var(--pink); border-color: var(--pink); } .chip.solid.green { background: var(--green); border-color: var(--green); }
 .grade { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 15px; }
-.grade.g5 { background: var(--green); } .grade.g4 { background: var(--blue); } .grade.g3 { background: var(--amber); } .grade.g2 { background: var(--pink); }
+.grade.g5 { background: #00A57A; } .grade.g4 { background: #8CC63F; color: #14142B; } .grade.g3 { background: #F2C200; color: #14142B; } .grade.g2 { background: #E5383B; }
 
 /* вход */
 .login-wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; min-height: 60vh; }
